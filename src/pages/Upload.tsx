@@ -1,16 +1,19 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowRight, Info, Globe, Package, Shield, Zap } from "lucide-react";
+import { ArrowRight, Shield, Zap } from "lucide-react";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import FileUploadCard from "@/components/upload/FileUploadCard";
+import ShipmentContextCard from "@/components/upload/ShipmentContextCard";
 import { Button } from "@/components/ui/button";
+import { defaultShipmentContext, ShipmentContext } from "@/lib/shipmentContext";
 
 const Upload = () => {
   const navigate = useNavigate();
   const [commercialInvoice, setCommercialInvoice] = useState<File | null>(null);
   const [packingList, setPackingList] = useState<File | null>(null);
   const [isValidating, setIsValidating] = useState(false);
+  const [shipmentContext, setShipmentContext] = useState<ShipmentContext>(defaultShipmentContext);
 
   const canProceed = commercialInvoice && packingList;
 
@@ -22,8 +25,10 @@ const Upload = () => {
     // Simulate API call delay
     await new Promise((resolve) => setTimeout(resolve, 2000));
     
-    // Navigate to dashboard with mock data
-    navigate("/dashboard");
+    // Navigate to dashboard with context
+    navigate("/dashboard", { 
+      state: { shipmentContext } 
+    });
   };
 
   return (
@@ -51,30 +56,12 @@ const Upload = () => {
             </p>
           </div>
 
-          {/* Fixed Parameters Notice */}
-          <div className="mb-10 p-5 rounded-2xl bg-primary/5 border border-primary/20 backdrop-blur-sm">
-            <div className="flex items-start gap-4">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                <Info className="h-5 w-5" />
-              </div>
-              <div>
-                <p className="font-semibold text-foreground mb-3">
-                  MVP Scope: Fixed Export Parameters
-                </p>
-                <div className="flex flex-wrap gap-4 text-sm">
-                  <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-background border border-border">
-                    <Globe className="h-4 w-4 text-primary" />
-                    <span className="text-muted-foreground">Destination:</span>
-                    <span className="font-medium text-foreground">United States (USA)</span>
-                  </div>
-                  <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-background border border-border">
-                    <Package className="h-4 w-4 text-primary" />
-                    <span className="text-muted-foreground">Category:</span>
-                    <span className="font-medium text-foreground">Textiles</span>
-                  </div>
-                </div>
-              </div>
-            </div>
+          {/* Shipment Context Card */}
+          <div className="mb-10">
+            <ShipmentContextCard 
+              context={shipmentContext} 
+              onChange={setShipmentContext} 
+            />
           </div>
 
           {/* Upload Cards */}
