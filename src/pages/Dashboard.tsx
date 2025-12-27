@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { 
   FileText, 
   AlertCircle, 
@@ -16,6 +16,7 @@ import DocumentSummary from "@/components/dashboard/DocumentSummary";
 import ErrorCard from "@/components/dashboard/ErrorCard";
 import MismatchTable from "@/components/dashboard/MismatchTable";
 import ReadinessIndicator from "@/components/dashboard/ReadinessIndicator";
+import ShipmentContextBadge from "@/components/dashboard/ShipmentContextBadge";
 import { Button } from "@/components/ui/button";
 import { 
   mockErrors, 
@@ -23,9 +24,14 @@ import {
   mockInvoiceData, 
   mockPackingListData 
 } from "@/lib/mockData";
+import { defaultShipmentContext, ShipmentContext } from "@/lib/shipmentContext";
 
 const Dashboard = () => {
+  const location = useLocation();
   const [activeFilter, setActiveFilter] = useState<"all" | "error" | "warning" | "info">("all");
+  
+  // Get shipment context from navigation state or use defaults
+  const shipmentContext: ShipmentContext = location.state?.shipmentContext || defaultShipmentContext;
 
   const errorCount = mockErrors.filter((e) => e.severity === "error").length;
   const warningCount = mockErrors.filter((e) => e.severity === "warning").length;
@@ -71,6 +77,11 @@ const Dashboard = () => {
                 </Button>
               </Link>
             </div>
+          </div>
+
+          {/* Shipment Context Badge */}
+          <div className="mb-8">
+            <ShipmentContextBadge context={shipmentContext} />
           </div>
 
           {/* Stats Overview */}
