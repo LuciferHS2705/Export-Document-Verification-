@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -16,17 +16,21 @@ const passwordSchema = z.string().min(6, 'Password must be at least 6 characters
 const Auth = () => {
   const { user, loading, signInWithGoogle, signInWithEmail, signUpWithEmail } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const { toast } = useToast();
   
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Get returnTo from location state, default to /upload
+  const returnTo = (location.state as { returnTo?: string })?.returnTo || '/upload';
+
   useEffect(() => {
     if (!loading && user) {
-      navigate('/upload');
+      navigate(returnTo);
     }
-  }, [user, loading, navigate]);
+  }, [user, loading, navigate, returnTo]);
 
   const validateInputs = () => {
     try {
@@ -128,7 +132,9 @@ const Auth = () => {
           <div>
             <CardTitle className="text-2xl font-bold">Welcome to Xpo</CardTitle>
             <CardDescription className="text-muted-foreground mt-2">
-              Export document validation made simple
+              {returnTo === '/upload' && location.state?.returnTo 
+                ? 'Sign in to validate your documents'
+                : 'Export document validation made simple'}
             </CardDescription>
           </div>
         </CardHeader>
