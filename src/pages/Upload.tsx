@@ -7,9 +7,11 @@ import FileUploadCard from "@/components/upload/FileUploadCard";
 import ShipmentContextCard from "@/components/upload/ShipmentContextCard";
 import { Button } from "@/components/ui/button";
 import { defaultShipmentContext, ShipmentContext } from "@/lib/shipmentContext";
+import { useAuth } from "@/contexts/AuthContext";
 
 const Upload = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [commercialInvoice, setCommercialInvoice] = useState<File | null>(null);
   const [packingList, setPackingList] = useState<File | null>(null);
   const [isValidating, setIsValidating] = useState(false);
@@ -19,6 +21,12 @@ const Upload = () => {
 
   const handleValidate = async () => {
     if (!canProceed) return;
+    
+    // Check if user is logged in before validating
+    if (!user) {
+      navigate("/auth", { state: { returnTo: "/upload" } });
+      return;
+    }
     
     setIsValidating(true);
     
