@@ -9,9 +9,13 @@ import { Button } from "@/components/ui/button";
 import { defaultShipmentContext, ShipmentContext } from "@/lib/shipmentContext";
 import { useAuth } from "@/contexts/AuthContext";
 
+import { useToast } from "@/hooks/use-toast";
+import { validateDocumentsWithGemini } from "@/services/geminiService";
+
 const Upload = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { toast } = useToast();
   const [commercialInvoice, setCommercialInvoice] = useState<File | null>(null);
   const [packingList, setPackingList] = useState<File | null>(null);
   const [isValidating, setIsValidating] = useState(false);
@@ -21,34 +25,50 @@ const Upload = () => {
 
   const handleValidate = async () => {
     if (!canProceed) return;
-    
+
     // Check if user is logged in before validating
     if (!user) {
       navigate("/auth", { state: { returnTo: "/upload" } });
       return;
     }
-    
+
     setIsValidating(true);
-    
-    // Simulate API call delay
-    await new Promise((resolve) => setTimeout(resolve, 2000));
-    
-    // Navigate to dashboard with context
-    navigate("/dashboard", { 
-      state: { shipmentContext } 
-    });
+
+    try {
+      const validationReport = await validateDocumentsWithGemini(
+        commercialInvoice,
+        packingList,
+        shipmentContext
+      );
+
+      // Navigate to dashboard with context and result
+      navigate("/dashboard", {
+        state: {
+          shipmentContext,
+          validationReport
+        }
+      });
+    } catch (error) {
+      toast({
+        title: "Validation Failed",
+        description: error instanceof Error ? error.message : "Failed to analyze documents.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsValidating(false);
+    }
   };
 
   return (
     <div className="min-h-screen flex flex-col">
       <Header />
-      
+
       <main className="flex-1 py-16 relative overflow-hidden">
         {/* Background */}
         <div className="absolute inset-0 tech-grid opacity-30" />
         <div className="absolute top-20 -right-40 w-[600px] h-[600px] bg-primary/5 rounded-full blur-3xl" />
         <div className="absolute -bottom-40 -left-40 w-[500px] h-[500px] bg-accent/5 rounded-full blur-3xl" />
-        
+
         <div className="container max-w-3xl relative">
           {/* Page Header */}
           <div className="text-center mb-12">
@@ -59,16 +79,16 @@ const Upload = () => {
               Upload Your Documents
             </h1>
             <p className="text-lg text-muted-foreground max-w-xl mx-auto">
-              Upload your Commercial Invoice and Packing List to check for 
+              Upload your Commercial Invoice and Packing List to check for
               compliance and consistency before submission.
             </p>
           </div>
 
           {/* Shipment Context Card */}
           <div className="mb-10">
-            <ShipmentContextCard 
-              context={shipmentContext} 
-              onChange={setShipmentContext} 
+            <ShipmentContextCard
+              context={shipmentContext}
+              onChange={setShipmentContext}
             />
           </div>
 
@@ -109,13 +129,13 @@ const Upload = () => {
                 </>
               )}
             </Button>
-            
+
             {!canProceed && (
               <p className="text-sm text-muted-foreground mt-4">
                 Please upload both documents to proceed
               </p>
             )}
-            
+
             {/* Trust badges */}
             <div className="mt-8 flex items-center justify-center gap-6 text-sm text-muted-foreground">
               <div className="flex items-center gap-2">
@@ -129,14 +149,6 @@ const Upload = () => {
             </div>
           </div>
 
-          {/* Disclaimer */}
-          <div className="mt-16 p-5 rounded-2xl bg-muted/50 border border-border/50">
-            <p className="text-xs text-muted-foreground text-center leading-relaxed">
-              <strong className="text-foreground">Note:</strong> This is an MVP demonstration. In production, 
-              documents would be processed using AI for intelligent field extraction and validation.
-              Current demo uses mock validation data.
-            </p>
-          </div>
         </div>
       </main>
 

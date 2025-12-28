@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 interface DocumentSummaryProps {
   name: string;
   fileName: string;
-  status: "valid" | "invalid" | "processing";
+  status: "valid" | "invalid" | "processing" | "warning";
   fieldCount: number;
   errorCount: number;
 }
@@ -30,6 +30,13 @@ const statusConfig = {
     iconColor: "text-muted-foreground",
     label: "Processing",
     labelBg: "bg-muted text-muted-foreground",
+  },
+  warning: {
+    icon: AlertCircle,
+    bg: "bg-warning/10 border-warning/20",
+    iconColor: "text-warning",
+    label: "Warnings",
+    labelBg: "bg-warning/10 text-warning",
   },
 };
 

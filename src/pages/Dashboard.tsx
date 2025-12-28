@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { 
-  FileText, 
-  AlertCircle, 
-  AlertTriangle, 
+import {
+  FileText,
+  AlertCircle,
+  AlertTriangle,
   CheckCircle2,
   ArrowLeft,
   Download,
@@ -18,29 +18,38 @@ import MismatchTable from "@/components/dashboard/MismatchTable";
 import ReadinessIndicator from "@/components/dashboard/ReadinessIndicator";
 import ShipmentContextBadge from "@/components/dashboard/ShipmentContextBadge";
 import { Button } from "@/components/ui/button";
-import { 
-  mockErrors, 
-  mockMismatches, 
-  mockInvoiceData, 
-  mockPackingListData 
+import {
+  mockErrors,
+  mockMismatches,
+  mockInvoiceData,
+  mockPackingListData
 } from "@/lib/mockData";
 import { defaultShipmentContext, ShipmentContext } from "@/lib/shipmentContext";
+import { ValidationReport } from "@/services/geminiService";
 
 const Dashboard = () => {
   const location = useLocation();
   const [activeFilter, setActiveFilter] = useState<"all" | "error" | "warning" | "info">("all");
-  
+
+  // Get shipment context from navigation state or use defaults
   // Get shipment context from navigation state or use defaults
   const shipmentContext: ShipmentContext = location.state?.shipmentContext || defaultShipmentContext;
+  const report: ValidationReport | undefined = location.state?.validationReport;
 
-  const errorCount = mockErrors.filter((e) => e.severity === "error").length;
-  const warningCount = mockErrors.filter((e) => e.severity === "warning").length;
-  const infoCount = mockErrors.filter((e) => e.severity === "info").length;
+  // Use report data if available, otherwise fall back to mock data
+  const errors = report?.errors || mockErrors;
+  const mismatches = report?.mismatches || mockMismatches;
+  const invoiceData = report?.invoiceData || mockInvoiceData;
+  const packingListData = report?.packingListData || mockPackingListData;
+
+  const errorCount = errors.filter((e) => e.severity === "error").length;
+  const warningCount = errors.filter((e) => e.severity === "warning").length;
+  const infoCount = errors.filter((e) => e.severity === "info").length;
 
   const filteredErrors =
     activeFilter === "all"
-      ? mockErrors
-      : mockErrors.filter((e) => e.severity === activeFilter);
+      ? errors
+      : errors.filter((e) => e.severity === activeFilter);
 
   return (
     <div className="min-h-screen flex flex-col bg-muted/20">
@@ -102,7 +111,7 @@ const Dashboard = () => {
             />
             <StatusCard
               title="Total Fields"
-              value={mockInvoiceData.fieldCount + mockPackingListData.fieldCount}
+              value={invoiceData.fieldCount + packingListData.fieldCount}
               icon={FileText}
               variant="info"
               subtitle="Checked"
@@ -123,8 +132,8 @@ const Dashboard = () => {
               <div>
                 <h2 className="text-lg font-semibold mb-4">Document Status</h2>
                 <div className="space-y-4">
-                  <DocumentSummary {...mockInvoiceData} />
-                  <DocumentSummary {...mockPackingListData} />
+                  <DocumentSummary {...invoiceData} fileName={invoiceData.fileName || "commercial_invoice.pdf"} name="Commercial Invoice" />
+                  <DocumentSummary {...packingListData} fileName={packingListData.fileName || "packing_list.pdf"} name="Packing List" />
                 </div>
               </div>
 
@@ -141,7 +150,7 @@ const Dashboard = () => {
                 <h2 className="text-lg font-semibold mb-4">
                   Cross-Document Consistency
                 </h2>
-                <MismatchTable mismatches={mockMismatches} />
+                <MismatchTable mismatches={mismatches} />
               </div>
 
               {/* Validation Issues */}
@@ -151,31 +160,28 @@ const Dashboard = () => {
                   <div className="flex gap-2 flex-wrap">
                     <button
                       onClick={() => setActiveFilter("all")}
-                      className={`px-3 py-1.5 text-xs font-medium rounded-full transition-colors ${
-                        activeFilter === "all"
-                          ? "bg-primary text-primary-foreground"
-                          : "bg-muted text-muted-foreground hover:bg-muted/80"
-                      }`}
+                      className={`px-3 py-1.5 text-xs font-medium rounded-full transition-colors ${activeFilter === "all"
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-muted text-muted-foreground hover:bg-muted/80"
+                        }`}
                     >
-                      All ({mockErrors.length})
+                      All ({errors.length})
                     </button>
                     <button
                       onClick={() => setActiveFilter("error")}
-                      className={`px-3 py-1.5 text-xs font-medium rounded-full transition-colors ${
-                        activeFilter === "error"
-                          ? "bg-destructive text-destructive-foreground"
-                          : "bg-destructive/10 text-destructive hover:bg-destructive/20"
-                      }`}
+                      className={`px-3 py-1.5 text-xs font-medium rounded-full transition-colors ${activeFilter === "error"
+                        ? "bg-destructive text-destructive-foreground"
+                        : "bg-destructive/10 text-destructive hover:bg-destructive/20"
+                        }`}
                     >
                       Errors ({errorCount})
                     </button>
                     <button
                       onClick={() => setActiveFilter("warning")}
-                      className={`px-3 py-1.5 text-xs font-medium rounded-full transition-colors ${
-                        activeFilter === "warning"
-                          ? "bg-warning text-warning-foreground"
-                          : "bg-warning/10 text-warning hover:bg-warning/20"
-                      }`}
+                      className={`px-3 py-1.5 text-xs font-medium rounded-full transition-colors ${activeFilter === "warning"
+                        ? "bg-warning text-warning-foreground"
+                        : "bg-warning/10 text-warning hover:bg-warning/20"
+                        }`}
                     >
                       Warnings ({warningCount})
                     </button>
@@ -200,8 +206,8 @@ const Dashboard = () => {
           {/* Disclaimer */}
           <div className="mt-12 p-4 rounded-lg bg-muted/50 border border-border/50">
             <p className="text-xs text-muted-foreground text-center">
-              <strong>Disclaimer:</strong> This validation is for guidance only. 
-              Always verify final documents with your bank or CHA before submission. 
+              <strong>Disclaimer:</strong> This validation is for guidance only.
+              Always verify final documents with your bank or CHA before submission.
               Xpo does not guarantee acceptance by regulatory authorities.
             </p>
           </div>
